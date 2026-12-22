@@ -1,0 +1,27 @@
+//@version=6
+// Reports every order of a simple moving average cross to a webhook.
+// It is here to show how the message is built. It is not a trading idea.
+//
+// The next line is the text for the Message box of the alert. Put your own secret into the box, never into this file.
+//@strategy_alert_message {"secret":"YOUR-SECRET","key":"gold@1","time":"{{timenow}}", {{strategy.order.alert_message}} }
+strategy("Webhook alert example", overlay = true)
+
+int    fastLength   = input.int(10, "Fast average", minval = 1)
+int    slowLength   = input.int(30, "Slow average", minval = 2)
+float  stopAtr      = input.float(2.0, "Stop distance in ATR", minval = 0.1, step = 0.1)
+string brokerSymbol = input.string("", "Symbol name at your broker (empty = as on the chart)")
+
+float  fast       = ta.sma(close, fastLength)
+float  slow       = ta.sma(close, slowLength)
+float  stop       = close - stopAtr * ta.atr(14)
+string name       = brokerSymbol == "" ? syminfo.ticker : brokerSymbol
+string symbolPart = ',"symbol":"' + name + '"'
+
+if ta.crossover(fast, slow)
+    strategy.entry("Long", strategy.long, alert_message = '"type":"buy"' + symbolPart + ',"sl":' + str.tostring(stop, format.mintick))
+    strategy.exit("Stop", "Long", stop = stop, alert_message = '"type":"buyclose"' + symbolPart)
+if ta.crossunder(fast, slow)
+    strategy.close("Long", alert_message = '"type":"buyclose"' + symbolPart)
+
+plot(fast, "Fast average", color.teal)
+plot(slow, "Slow average", color.orange)
